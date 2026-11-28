@@ -1,12 +1,7 @@
 
 """
 GameEngine: owns the paddle, ball, and bricks.
-
-Starter version: single brick type, no lives yet, no score/combo yet.
-Ball-brick collision also has a known bug (see game/collision.py) that
-Task 1 asks you to fix. If the ball falls below the paddle, it just
-resets to the starting position with no consequence - that's what
-Task 2 builds on.
+Includes brick destruction and a 3-life system.
 """
 
 import pygame
@@ -27,6 +22,11 @@ BRICK_TOP_MARGIN = 50
 
 class GameEngine:
     def __init__(self):
+        self.lives = 3
+        self.game_over = False
+        self._reset_game()
+
+    def _reset_game(self):
         self.paddle = Paddle(x=WIDTH / 2, y=HEIGHT - 30)
         self.ball = Ball(x=WIDTH / 2, y=HEIGHT - 50)
         self.bricks = self._build_bricks()
@@ -48,6 +48,9 @@ class GameEngine:
         self.ball = Ball(x=WIDTH / 2, y=HEIGHT - 50)
 
     def handle_input(self, keys_pressed):
+        if self.game_over:
+            return
+
         dx = 0
 
         if keys_pressed[pygame.K_LEFT]:
@@ -59,9 +62,15 @@ class GameEngine:
         self.paddle.move(dx, WIDTH)
 
     def handle_keydown(self, key):
-        pass
+        if self.game_over and key == pygame.K_r:
+            self.lives = 3
+            self.game_over = False
+            self._reset_game()
 
     def update(self):
+        if self.game_over:
+            return
+
         self.ball.update()
         self.ball.bounce_off_walls(WIDTH)
 
@@ -71,7 +80,6 @@ class GameEngine:
         ):
             self.ball.bounce_off_paddle(self.paddle.get_rect())
 
-        # Handle ball-brick collisions and remove destroyed bricks.
         for brick in self.bricks[:]:
             if handle_ball_brick_collision(self.ball, brick):
                 brick.hits_remaining -= 1
@@ -81,17 +89,33 @@ class GameEngine:
 
                 break
 
-        # Reset the ball if it falls below the paddle.
         if self.ball.is_below(HEIGHT):
-            self._reset_ball()
+            self.lives -= 1
+
+            if self.lives <= 0:
+                self.game_over = True
+            else:
+                self._reset_ball()
 
     def draw(self, surface, font):
         from game import renderer
 
         renderer.draw_scene(surface, self.paddle, self.ball, self.bricks)
+
         renderer.draw_text(
-            surface,
-            font,
+            surface, font,
             f"Bricks left: {len(self.bricks)}",
-            (10, 10),
+            (10, 10)
         )
+
+        renderer.draw_text(
+            surface, font,
+            f"Lives: {self.lives}",
+            (WIDTH - 110, 10)
+        )
+
+        if self.game_over:
+            renderer.draw_banner(
+                surface, font,
+                "GAME OVER - Press R to Restart"
+            )

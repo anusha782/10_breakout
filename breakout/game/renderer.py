@@ -1,5 +1,6 @@
+
 """
-renderer: all pygame drawing lives here, kept separate from game logic.
+Renderer: all pygame drawing lives here.
 """
 
 import pygame
@@ -15,11 +16,16 @@ COLOR_TEXT = (255, 255, 255)
 
 def draw_scene(surface, paddle, ball, bricks):
     surface.fill(COLOR_BG)
+
     for brick in bricks:
         pygame.draw.rect(surface, brick.color, brick.get_rect())
         pygame.draw.rect(surface, (10, 10, 15), brick.get_rect(), 1)
+
     pygame.draw.rect(surface, COLOR_PADDLE, paddle.get_rect(), border_radius=4)
-    pygame.draw.circle(surface, COLOR_BALL, (int(ball.x), int(ball.y)), ball.radius)
+    pygame.draw.circle(
+        surface, COLOR_BALL,
+        (int(ball.x), int(ball.y)), ball.radius
+    )
 
 
 def draw_text(surface, font, text, pos, color=COLOR_TEXT):
@@ -28,5 +34,11 @@ def draw_text(surface, font, text, pos, color=COLOR_TEXT):
 
 def draw_banner(surface, font, text):
     surf = font.render(text, True, (255, 220, 80))
-    rect = surf.get_rect(center=(surface.get_width() // 2, surface.get_height() // 2))
+    rect = surf.get_rect(
+        center=(surface.get_width() // 2, surface.get_height() // 2)
+    )
+
+    # Dark background makes the message easier to read.
+    background = rect.inflate(30, 20)
+    pygame.draw.rect(surface, (0, 0, 0), background)
     surface.blit(surf, rect)
