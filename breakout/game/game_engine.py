@@ -1,7 +1,7 @@
 
 """
-GameEngine: owns the paddle, ball, and bricks.
-Includes brick destruction and a 3-life system.
+GameEngine: manages the paddle, ball, bricks, lives,
+game over, and different brick types.
 """
 
 import pygame
@@ -40,7 +40,17 @@ class GameEngine:
             for col in range(BRICK_COLS):
                 x = start_x + col * (BRICK_WIDTH + BRICK_GAP)
                 y = BRICK_TOP_MARGIN + row * (BRICK_HEIGHT + BRICK_GAP)
-                bricks.append(Brick(x, y, BRICK_WIDTH, BRICK_HEIGHT))
+
+                if row == 0:
+                    brick_type = "unbreakable"
+                elif row == 1:
+                    brick_type = "strong"
+                else:
+                    brick_type = "normal"
+
+                bricks.append(
+                    Brick(x, y, BRICK_WIDTH, BRICK_HEIGHT, brick_type)
+                )
 
         return bricks
 
@@ -80,15 +90,20 @@ class GameEngine:
         ):
             self.ball.bounce_off_paddle(self.paddle.get_rect())
 
+        # Handle collisions with all brick types.
         for brick in self.bricks[:]:
             if handle_ball_brick_collision(self.ball, brick):
-                brick.hits_remaining -= 1
 
-                if brick.hits_remaining <= 0:
-                    self.bricks.remove(brick)
+                # Unbreakable bricks are never destroyed.
+                if brick.brick_type != "unbreakable":
+                    brick.hits_remaining -= 1
+
+                    if brick.hits_remaining <= 0:
+                        self.bricks.remove(brick)
 
                 break
 
+        # Handle losing a life.
         if self.ball.is_below(HEIGHT):
             self.lives -= 1
 
