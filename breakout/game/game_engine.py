@@ -1,3 +1,4 @@
+
 """
 GameEngine: owns the paddle, ball, and bricks.
 
@@ -34,11 +35,13 @@ class GameEngine:
         bricks = []
         total_width = BRICK_COLS * (BRICK_WIDTH + BRICK_GAP) - BRICK_GAP
         start_x = (WIDTH - total_width) / 2
+
         for row in range(BRICK_ROWS):
             for col in range(BRICK_COLS):
                 x = start_x + col * (BRICK_WIDTH + BRICK_GAP)
                 y = BRICK_TOP_MARGIN + row * (BRICK_HEIGHT + BRICK_GAP)
                 bricks.append(Brick(x, y, BRICK_WIDTH, BRICK_HEIGHT))
+
         return bricks
 
     def _reset_ball(self):
@@ -46,10 +49,13 @@ class GameEngine:
 
     def handle_input(self, keys_pressed):
         dx = 0
+
         if keys_pressed[pygame.K_LEFT]:
             dx -= self.paddle.speed
+
         if keys_pressed[pygame.K_RIGHT]:
             dx += self.paddle.speed
+
         self.paddle.move(dx, WIDTH)
 
     def handle_keydown(self, key):
@@ -59,18 +65,33 @@ class GameEngine:
         self.ball.update()
         self.ball.bounce_off_walls(WIDTH)
 
-        if self.ball.get_rect().colliderect(self.paddle.get_rect()) and self.ball.vy > 0:
+        if (
+            self.ball.get_rect().colliderect(self.paddle.get_rect())
+            and self.ball.vy > 0
+        ):
             self.ball.bounce_off_paddle(self.paddle.get_rect())
 
-        for brick in self.bricks:
+        # Handle ball-brick collisions and remove destroyed bricks.
+        for brick in self.bricks[:]:
             if handle_ball_brick_collision(self.ball, brick):
-                brick.hits_remaining -= 1   # BUG: tracked, but never actually checked to remove the brick
+                brick.hits_remaining -= 1
+
+                if brick.hits_remaining <= 0:
+                    self.bricks.remove(brick)
+
                 break
 
+        # Reset the ball if it falls below the paddle.
         if self.ball.is_below(HEIGHT):
             self._reset_ball()
 
     def draw(self, surface, font):
         from game import renderer
+
         renderer.draw_scene(surface, self.paddle, self.ball, self.bricks)
-        renderer.draw_text(surface, font, f"Bricks left: {len(self.bricks)}", (10, 10))
+        renderer.draw_text(
+            surface,
+            font,
+            f"Bricks left: {len(self.bricks)}",
+            (10, 10),
+        )
