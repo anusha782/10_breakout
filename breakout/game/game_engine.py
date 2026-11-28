@@ -1,7 +1,7 @@
 
 """
 GameEngine: manages the paddle, ball, bricks, lives,
-game over, and different brick types.
+game over, brick types, and combo scoring.
 """
 
 import pygame
@@ -19,10 +19,14 @@ BRICK_HEIGHT = 22
 BRICK_GAP = 6
 BRICK_TOP_MARGIN = 50
 
+BASE_POINTS = 10
+
 
 class GameEngine:
     def __init__(self):
         self.lives = 3
+        self.score = 0
+        self.combo_multiplier = 1
         self.game_over = False
         self._reset_game()
 
@@ -74,6 +78,8 @@ class GameEngine:
     def handle_keydown(self, key):
         if self.game_over and key == pygame.K_r:
             self.lives = 3
+            self.score = 0
+            self.combo_multiplier = 1
             self.game_over = False
             self._reset_game()
 
@@ -90,22 +96,26 @@ class GameEngine:
         ):
             self.ball.bounce_off_paddle(self.paddle.get_rect())
 
-        # Handle collisions with all brick types.
+        # Handle brick collisions and combo scoring.
         for brick in self.bricks[:]:
             if handle_ball_brick_collision(self.ball, brick):
 
-                # Unbreakable bricks are never destroyed.
                 if brick.brick_type != "unbreakable":
                     brick.hits_remaining -= 1
 
+                    # Award points only when the brick is destroyed.
                     if brick.hits_remaining <= 0:
                         self.bricks.remove(brick)
 
+                        self.score += BASE_POINTS * self.combo_multiplier
+                        self.combo_multiplier += 1
+
                 break
 
-        # Handle losing a life.
+        # Losing the ball resets the combo.
         if self.ball.is_below(HEIGHT):
             self.lives -= 1
+            self.combo_multiplier = 1
 
             if self.lives <= 0:
                 self.game_over = True
@@ -127,6 +137,18 @@ class GameEngine:
             surface, font,
             f"Lives: {self.lives}",
             (WIDTH - 110, 10)
+        )
+
+        renderer.draw_text(
+            surface, font,
+            f"Score: {self.score}",
+            (10, 35)
+        )
+
+        renderer.draw_text(
+            surface, font,
+            f"Combo: {self.combo_multiplier}x",
+            (WIDTH - 150, 35)
         )
 
         if self.game_over:
